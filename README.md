@@ -157,6 +157,27 @@ intervalo de 95% do F1 de cada método e a diferença de cada um para ela, por
 bootstrap pareado (`rsskd/stats.py`). A conferência pela soma das bandas avisa se as
 imagens estiverem fora de ordem.
 
+#### Comparação externa: DeepForest pré-treinado, por caixas
+
+O DeepForest é um detector de copas pré-treinado (RetinaNet, imagens RGB do
+NEON), usado aqui **sem treino** nos nossos dados. Ele dá só caixas, então a
+comparação é por caixas: as copas do TEBAKA, do aluno e da referência viram a
+caixa que as envolve (`rsskd/boxes.py`). Ele roda num ambiente à parte, para
+não mexer no torch do projeto:
+
+```
+python -m venv C:\venvs\deepforest
+C:\venvs\deepforest\Scripts\pip install deepforest pyarrow scipy
+foreach ($e in 0.5, 1, 2) { C:\venvs\deepforest\Scripts\python scripts/run_deepforest.py --escala $e }
+```
+
+Escala e limiar de nota se escolhem **na validação**; o teste roda uma vez:
+
+```
+python scripts/evaluate_boxes.py "e0.5=previsoes/deepforest_e0.5" "e1=previsoes/deepforest_e1" "e2=previsoes/deepforest_e2" --split val --varrer
+python scripts/evaluate_boxes.py "DeepForest=previsoes/deepforest_e1" "Aluno=previsoes/e2_kd_longo_s*_tta" --split test --limiar-score 0.3 --motivo "comparação externa por caixas"
+```
+
 ### 6. Ortomosaico do drone
 
 Troque `orto.tif` pelo caminho do seu arquivo:
@@ -275,6 +296,7 @@ cair; a regra 1 com a mediana não mudou o F1. No teste, o TEBAKA tem F1 0,52.
 | `rsskd/stats.py` | Intervalos de confiança e comparação pareada por bootstrap |
 | `rsskd/predictions.py`, `rsskd/tiling.py` | Previsões em arquivo e ortomosaicos |
 | `rsskd/tta.py` | Previsão com as 8 orientações combinadas |
+| `rsskd/boxes.py` | Avaliação por caixas (para o DeepForest) |
 | `rsskd/cerrado.py` | Leitura das fotos do Mavic 3M no formato do AgML |
 | `rsskd/labeling.py`, `rsskd/coco.py` | Recortes para rotular e importação dos polígonos (COCO) |
 | `rsskd/paths.py` | Mensagens claras quando falta um arquivo |
@@ -305,3 +327,7 @@ Os testes usam imagens sintéticas e não precisam do AgML nem de GPU.
 - Peng et al. Conjunto multiespectral de copas (Project-AgML/tree_crown_segmentation).
   Ecological Informatics, 2026.
 - He, K. et al. Mask R-CNN. ICCV, 2017.
+- Weinstein, B. G. et al. Individual tree-crown detection in RGB imagery using
+  semi-supervised deep learning neural networks. Remote Sensing, 11(11), 1309, 2019.
+- Weinstein, B. G. et al. DeepForest: A Python package for RGB deep learning
+  tree crown delineation. Methods in Ecology and Evolution, 11(12), 2020.
